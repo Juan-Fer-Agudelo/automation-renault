@@ -115,9 +115,204 @@ function dibujarBrujula(capa) {
   crearTexto(g, 0, -25, 'N', { class: 'brujula-n' });
 }
 
+/* ---------- Zonas y edificios ---------- */
+
+/** Generador pseudoaleatorio con semilla: el dibujo es igual en cada carga. */
+function aleatorio(semillaTexto) {
+  let s = [...semillaTexto].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 2147483647, 7) || 1;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+function puntosPoligono(texto) {
+  return texto.trim().split(/\s+/).map((par) => par.split(',').map(Number));
+}
+
+function dentroDePoligono(x, y, puntos) {
+  let dentro = false;
+  for (let i = 0, j = puntos.length - 1; i < puntos.length; j = i++) {
+    const [xi, yi] = puntos[i];
+    const [xj, yj] = puntos[j];
+    if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dentro = !dentro;
+  }
+  return dentro;
+}
+
+/** Caja envolvente de una forma: { x, y, ancho, alto }. */
+function cajaForma(forma) {
+  if (forma.tipo === 'rect') return { x: forma.x, y: forma.y, ancho: forma.ancho, alto: forma.alto };
+  const pts = puntosPoligono(forma.puntos);
+  const xs = pts.map((p) => p[0]);
+  const ys = pts.map((p) => p[1]);
+  const x = Math.min(...xs);
+  const y = Math.min(...ys);
+  return { x, y, ancho: Math.max(...xs) - x, alto: Math.max(...ys) - y };
+}
+
+function contiene(forma, x, y) {
+  return forma.tipo !== 'poligono' || dentroDePoligono(x, y, puntosPoligono(forma.puntos));
+}
+
+function dibujarForma(g, forma, color) {
+  const clase = forma.punteado ? 'zona-forma forma-punteada' : 'zona-forma';
+  if (forma.tipo === 'rect') {
+    return crearSvg('rect', { x: forma.x, y: forma.y, width: forma.ancho, height: forma.alto, fill: color, class: clase }, g);
+  }
+  if (forma.tipo === 'poligono') {
+    return crearSvg('polygon', { points: forma.puntos, fill: color, class: clase }, g);
+  }
+  console.warn(`Tipo de forma desconocido: ${forma.tipo}`);
+  return null;
+}
+
+function contorno(g, c) {
+  crearSvg('rect', { x: c.x, y: c.y, width: c.ancho, height: c.alto, class: 'zona-contorno' }, g);
+}
+
+/** Pilas de material (palés, contenedores) repartidas en una caja. */
+function pilasMaterial(g, c, cantidad, rnd) {
+  for (let i = 0; i < cantidad; i++) {
+    const ancho = 8 + rnd() * 12;
+    const alto = 5 + rnd() * 6;
+    const x = c.x + 4 + rnd() * (c.ancho - ancho - 8);
+    const y = c.y + 4 + rnd() * (c.alto - alto - 8);
+    crearSvg('rect', { x, y, width: ancho, height: alto, class: rnd() < 0.5 ? 'material' : 'material material-oscuro' }, g);
+  }
+}
+
+const PALETAS_VEHICULOS = {
+  mixta: ['#e6e6e6', '#f7f7f7', '#3b3f45', '#8c939b', '#b23a3a', '#2f5d8a', '#c7c2b6', '#6b6f74'],
+  rojos: ['#b8322f', '#d04a3c', '#9e2a2b', '#e6e6e6', '#c0392b'],
+};
+
+/*
+ * Dibujos adicionales por zona. La clave coincide con zona.detalle.tipo.
+ * Cada función recibe (g, zona, detalle, rnd).
+ */
+const DETALLES = {
+  /** Naves en diente de sierra: faldón + lucernario por nave. */
+  naves(g, zona, d) {
+    const c = cajaForma(zona.formas[0]);
+    const ancho = c.ancho / d.naves;
+    const estilo = d.estilo === 'azul' ? 'azul' : 'gris';
+    for (let i = 0; i < d.naves; i++) {
+      const x = c.x + i * ancho;
+      crearSvg('rect', { x, y: c.y, width: ancho * 0.68, height: c.alto, class: `nave-faldon nave-${estilo}` }, g);
+      crearSvg('rect', { x: x + ancho * 0.68, y: c.y, width: ancho * 0.32, height: c.alto, class: `nave-lucernario nave-${estilo}` }, g);
+      crearSvg('line', { x1: x, y1: c.y, x2: x, y2: c.y + c.alto, class: 'nave-junta' }, g);
+    }
+    crearSvg('rect', { x: c.x, y: c.y + c.alto - 7, width: c.ancho, height: 7, class: 'nave-zocalo' }, g);
+    contorno(g, c);
+  },
+
+  /** Almacén de cubierta plana con puertas de muelle y camiones. */
+  almacen(g, zona, d) {
+    const c = cajaForma(zona.formas[0]);
+    for (let x = c.x + 18; x < c.x + c.ancho; x += 18) {
+      crearSvg('line', { x1: x, y1: c.y, x2: x, y2: c.y + c.alto, class: 'junta-techo' }, g);
+    }
+    crearSvg('line', { x1: c.x, y1: c.y + c.alto / 2, x2: c.x + c.ancho, y2: c.y + c.alto / 2, class: 'linea-techo' }, g);
+    for (let x = c.x + 10; x < c.x + c.ancho - 12; x += 22) {
+      crearSvg('rect', { x, y: c.y + c.alto - 3, width: 10, height: 3, class: 'puerta-muelle' }, g);
+    }
+    for (let i = 0; i < (d.camiones || 0); i++) {
+      const y = c.y + 6 + i * 13;
+      crearSvg('rect', { x: c.x + c.ancho + 3, y, width: 28, height: 8, class: 'camion' }, g);
+      crearSvg('rect', { x: c.x + c.ancho + 31, y: y + 1, width: 6, height: 6, class: 'camion-cabina' }, g);
+    }
+    contorno(g, c);
+  },
+
+  /** Nave de talleres (primera forma) y explanada de acopio (segunda forma). */
+  talleres(g, zona, d, rnd) {
+    const taller = cajaForma(zona.formas[0]);
+    for (let x = taller.x + 14; x < taller.x + taller.ancho; x += 14) {
+      crearSvg('line', { x1: x, y1: taller.y, x2: x, y2: taller.y + taller.alto, class: 'junta-techo' }, g);
+    }
+    contorno(g, taller);
+    const acopio = cajaForma(zona.formas[1]);
+    pilasMaterial(g, { x: acopio.x, y: acopio.y, ancho: acopio.ancho, alto: 18 }, d.cantidad || 6, rnd);
+  },
+
+  material(g, zona, d, rnd) {
+    zona.formas.forEach((forma) => pilasMaterial(g, cajaForma(forma), d.cantidad || 6, rnd));
+  },
+
+  /** Marcas de andén y palés. */
+  muelles(g, zona, d, rnd) {
+    const c = cajaForma(zona.formas[0]);
+    for (let x = c.x + 8; x < c.x + c.ancho - 4; x += 16) {
+      crearSvg('line', { x1: x, y1: c.y + 2, x2: x, y2: c.y + 12, class: 'marca-muelle' }, g);
+    }
+    pilasMaterial(g, { x: c.x, y: c.y + 18, ancho: c.ancho * 0.55, alto: c.alto - 18 }, 14, rnd);
+  },
+
+  /** Filas de vehículos aparcados (rectángulos pequeños). */
+  vehiculos(g, zona, d, rnd) {
+    const c = cajaForma(zona.formas[0]);
+    const paleta = PALETAS_VEHICULOS[d.paleta] || PALETAS_VEHICULOS.mixta;
+    const paso = 8;
+    const x0 = c.x + 8 + c.ancho * (d.inicio || 0);
+    const xFin = c.x + c.ancho - 8 - 6;
+    d.filas.forEach((fila) => {
+      const y = c.y + fila;
+      crearSvg('line', { x1: x0 - 1, y1: y + 5.5, x2: xFin + 7, y2: y + 5.5, class: 'marca-plazas' }, g);
+      for (let x = x0; x <= xFin; x += paso) {
+        if (rnd() > (d.ocupacion ?? 0.8)) continue;
+        const color = paleta[Math.floor(rnd() * paleta.length)];
+        crearSvg('rect', { x, y, width: 6, height: 11, rx: 1.5, fill: color, class: 'vehiculo' }, g);
+      }
+    });
+  },
+
+  /** Árboles repartidos por las formas de la zona y tanques de agua. */
+  arboles(g, zona, d, rnd) {
+    zona.formas.forEach((forma) => {
+      const c = cajaForma(forma);
+      const cantidad = Math.round((c.ancho * c.alto * (d.densidad ?? 1)) / 450);
+      for (let i = 0; i < cantidad; i++) {
+        const r = 5 + rnd() * 3.5;
+        const x = c.x + r + rnd() * (c.ancho - 2 * r);
+        const y = c.y + r + rnd() * (c.alto - 2 * r);
+        if (!contiene(forma, x, y)) continue;
+        crearSvg('circle', { cx: x, cy: y, r, class: rnd() < 0.5 ? 'arbol' : 'arbol arbol-oscuro' }, g);
+        crearSvg('circle', { cx: x - r * 0.3, cy: y - r * 0.3, r: r * 0.45, class: 'arbol-brillo' }, g);
+      }
+    });
+    (d.tanques || []).forEach(([x, y, r]) => {
+      crearSvg('circle', { cx: x, cy: y, r, class: 'tanque' }, g);
+      crearSvg('circle', { cx: x, cy: y, r: r * 0.55, class: 'tanque-tapa' }, g);
+    });
+  },
+};
+
+/** Dibuja cada zona como un <g> con id propio a partir de ZONAS. */
+function dibujarZonas(capa) {
+  ZONAS.forEach((zona) => {
+    const categoria = CATEGORIAS[zona.categoria];
+    if (!categoria) {
+      console.warn(`La zona "${zona.id}" tiene una categoría desconocida: ${zona.categoria}`);
+      return;
+    }
+    // Si el grupo ya existe (p. ej. la pista, dibujada con el entorno), se reutiliza.
+    const g = document.getElementById(zona.id) || crearSvg('g', { id: zona.id }, capa);
+    g.classList.add('zona');
+    g.dataset.zona = zona.id;
+    g.dataset.categoria = zona.categoria;
+
+    const colorBase = zona.color || categoria.color;
+    (zona.formas || []).forEach((forma) => dibujarForma(g, forma, forma.color || colorBase));
+
+    const detalle = zona.detalle;
+    if (detalle && DETALLES[detalle.tipo]) {
+      DETALLES[detalle.tipo](g, zona, detalle, aleatorio(zona.id));
+    }
+  });
+}
+
 // === INICIO ===
 function iniciar() {
   dibujarEntorno(document.getElementById('capa-entorno'));
+  dibujarZonas(document.getElementById('capa-zonas'));
 }
 
 document.addEventListener('DOMContentLoaded', iniciar);

@@ -118,3 +118,34 @@ body {
   text-anchor: middle;
   fill: #222222;
 }
+
+/* ---------- Zonas y edificios ---------- */
+.zona-forma { stroke: rgba(0, 0, 0, 0.25); stroke-width: 1; }
+.forma-punteada { stroke: #4e6b2e; stroke-width: 2; stroke-dasharray: 8 6; }
+.zona-contorno { fill: none; stroke: #33434c; stroke-width: 1.2; }
+
+.nave-faldon.nave-gris { fill: #7d97a5; }
+.nave-lucernario.nave-gris { fill: #4f6875; }
+.nave-faldon.nave-azul { fill: #8fb4d9; }
+.nave-lucernario.nave-azul { fill: #5b88b5; }
+.nave-junta { stroke: #2f3f48; stroke-width: 0.8; }
+.nave-zocalo { fill: #e8eaec; stroke: #7d8a92; stroke-width: 0.6; }
+
+.junta-techo { stroke: #b9bec4; stroke-width: 0.6; }
+.linea-techo { stroke: #9aa1a8; stroke-width: 1; }
+.puerta-muelle { fill: #4a5259; }
+.camion { fill: #f2f2f2; stroke: #6d747b; stroke-width: 0.6; }
+.camion-cabina { fill: #b83a32; }
+
+.material { fill: #c49a64; stroke: #8a6a3f; stroke-width: 0.5; }
+.material-oscuro { fill: #8c7a63; }
+.marca-muelle { stroke: #ffffff; stroke-width: 1.2; }
+
+.marca-plazas { stroke: #ffffff; stroke-width: 11; stroke-dasharray: 0.8 7.2; opacity: 0.8; }
+.vehiculo { stroke: rgba(0, 0, 0, 0.35); stroke-width: 0.4; }
+
+.arbol { fill: #4f8a3c; stroke: #3a6a2b; stroke-width: 0.6; }
+.arbol-oscuro { fill: #3f7531; }
+.arbol-brillo { fill: #78ad5a; opacity: 0.7; }
+.tanque { fill: #3d8fc6; stroke: #1f5f8c; stroke-width: 1.2; }
+.tanque-tapa { fill: #63aee0; stroke: #2a6f9e; stroke-width: 0.6; }
