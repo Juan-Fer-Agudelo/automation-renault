@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Layout Cenital – Planta Industrial</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <h1>Layout Cenital de Planta Industrial</h1>
+  </header>
+
+  <main class="app-main">
+    <section class="mapa-zona">
+      <div id="mapa-contenedor" class="mapa-contenedor">
+        <svg id="mapa" viewBox="0 0 1152 864" xmlns="http://www.w3.org/2000/svg"
+             role="img" aria-label="Plano cenital de la planta industrial">
+          <g id="vista">
+            <rect id="terreno" x="0" y="0" width="1152" height="864"/>
+            <g id="capa-entorno"></g>
+            <g id="capa-zonas"></g>
+            <g id="capa-rotulos"></g>
+          </g>
+        </svg>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/zones.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
