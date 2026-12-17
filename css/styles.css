@@ -363,3 +363,61 @@ body {
 @media (max-width: 1100px) {
   .app-header .ayuda { display: none; }
 }
+
+/* ==========================================================
+   Master Plan / Ampliación
+   ========================================================== */
+:root {
+  --mp-encabezado: 92px;
+  /* Ancho máximo para que encabezado + plano (1280 x 600) quepan en la altura de la ventana. */
+  --mp-ancho-max: calc((100vh - 56px - 32px - var(--mp-encabezado)) * 1280 / 600);
+}
+
+.mp-columna {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.mp-lienzo {
+  width: 100%;
+  max-width: var(--mp-ancho-max);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* ---------- Encabezado ---------- */
+.mp-encabezado {
+  height: var(--mp-encabezado);
+  padding: 10px 16px 8px;
+  background: #ffffff;
+  color: #111111;
+  font-family: Arial, sans-serif;
+  overflow: hidden;
+}
+.mp-encabezado h2 {
+  margin: 0;
+  font-size: clamp(14px, 1.6vw, 22px);
+  font-weight: 800;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mp-subtitulo {
+  margin: 3px 0 0;
+  font-size: clamp(11px, 1.05vw, 14px);
+  letter-spacing: 0.3px;
+  color: #222222;
+}
+.mp-linea {
+  margin: 7px 0 0;
+  padding-top: 5px;
+  border-top: 1px solid #c9ced2;
+  font-size: clamp(10px, 0.85vw, 12px);
+  letter-spacing: 0.3px;
+  color: #333333;
+}
