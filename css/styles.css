@@ -71,3 +71,50 @@ body {
 
 /* ---------- Terreno ---------- */
 #terreno { fill: #cfe0ae; }
+
+/* ---------- Entorno y vías ---------- */
+.terreno-norte { fill: #e8e9e2; }
+.balasto { fill: #b9b2a6; }
+.traviesas { stroke: #7a5c3e; stroke-width: 10; stroke-dasharray: 2 5; }
+.riel { stroke: #4f5357; stroke-width: 1.4; }
+.via { fill: #8e9296; }
+.via-sur { fill: #7d8186; }
+.via-linea { fill: none; stroke: #ffffff; stroke-width: 1.5; stroke-dasharray: 14 10; }
+.pavimento { fill: #c5c8cb; }
+.canal { stroke: #7fb3d5; stroke-width: 4; stroke-linecap: round; }
+
+.texto-via,
+.texto-zona-norte {
+  font-family: Arial, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-anchor: middle;
+}
+.texto-via { fill: #ffffff; }
+.texto-zona-norte { fill: #3d5a27; }
+
+.pista-asfalto {
+  fill: none;
+  stroke: #5f6368;
+  stroke-width: 18;
+  stroke-linejoin: round;
+}
+.pista-linea {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 1.2;
+  stroke-dasharray: 10 8;
+}
+
+.brujula-aro { fill: #ffffff; stroke: #333333; stroke-width: 1.5; }
+.brujula-cruz { stroke: #9a9a9a; stroke-width: 0.8; }
+.brujula-norte { fill: #222222; }
+.brujula-sur { fill: #ffffff; stroke: #222222; stroke-width: 1; }
+.brujula-n {
+  font-family: Arial, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: #222222;
+}
