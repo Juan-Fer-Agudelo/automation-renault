@@ -380,6 +380,247 @@
     ocupacion = nuevo;
   }
 
+  /* ---------- Interactividad ---------- */
+
+  const vista = { escala: 1, x: 0, y: 0 };
+  const ZOOM_MIN = 1;
+  const ZOOM_MAX = 8;
+  const UMBRAL_ARRASTRE = 4; // px de pantalla antes de considerar que es un arrastre
+  const categoriasOcultas = new Set();
+  let zonaSeleccionada = null;
+
+  const $ = (id) => document.getElementById(id);
+  const formatoPorcentaje = new Intl.NumberFormat('es-MX', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+  function porcentajeOcupacion() {
+    return plazas.length ? (ocupacion / plazas.length) * 100 : 0;
+  }
+
+  function textoOcupacion() {
+    return `${formatoNumero.format(ocupacion)} unidades (${formatoPorcentaje.format(porcentajeOcupacion())} %)`;
+  }
+
+  /* Panel de ocupación */
+  function actualizarPanelOcupacion() {
+    const libres = plazas.length - ocupacion;
+    $('mp-ocupacion-unidades').textContent = formatoNumero.format(ocupacion);
+    $('mp-ocupacion-capacidad').textContent = formatoNumero.format(plazas.length);
+    $('mp-ocupacion-porcentaje').textContent = `${formatoPorcentaje.format(porcentajeOcupacion())} %`;
+    $('mp-ocupacion-libres').textContent = `Plazas libres: ${formatoNumero.format(libres)}`;
+    $('mp-ocupacion-relleno').style.width = `${porcentajeOcupacion()}%`;
+    if (zonaSeleccionada === D.zonaPatio) $('mp-ficha-ocupacion').textContent = textoOcupacion();
+  }
+
+  /* Ficha lateral */
+  function seleccionarZona(id) {
+    const zona = zonaPorId(id);
+    if (!zona) return;
+    if (zonaSeleccionada) $(zonaSeleccionada)?.classList.remove('is-selected');
+    zonaSeleccionada = id;
+    $(id)?.classList.add('is-selected');
+
+    const categoria = D.categorias[zona.categoria];
+    $('mp-ficha-nombre').textContent = zona.nombre;
+    $('mp-ficha-muestra').style.background = categoria.color;
+    $('mp-ficha-categoria').textContent = categoria.nombre;
+    $('mp-ficha-area').textContent = `~${formatoNumero.format(areas.get(id) || 0)} m²`;
+    const tieneCapacidad = Number.isFinite(zona.capacidad);
+    $('mp-fila-capacidad').hidden = !tieneCapacidad;
+    if (tieneCapacidad) $('mp-ficha-capacidad').textContent = `${formatoNumero.format(zona.capacidad)} unidades`;
+    $('mp-fila-ocupacion').hidden = id !== D.zonaPatio;
+    if (id === D.zonaPatio) $('mp-ficha-ocupacion').textContent = textoOcupacion();
+    $('mp-ficha-descripcion').textContent = zona.descripcion || 'Sin descripción.';
+    $('mp-ficha').hidden = false;
+  }
+
+  function cerrarFicha() {
+    if (zonaSeleccionada) $(zonaSeleccionada)?.classList.remove('is-selected');
+    zonaSeleccionada = null;
+    $('mp-ficha').hidden = true;
+  }
+
+  /* Filtros por capa */
+  function alternarCategoria(clave, boton) {
+    const ocultar = !categoriasOcultas.has(clave);
+    if (ocultar) categoriasOcultas.add(clave);
+    else categoriasOcultas.delete(clave);
+    boton.setAttribute('aria-pressed', String(!ocultar));
+    boton.classList.toggle('apagado', ocultar);
+    document.querySelectorAll(`#mp-mapa [data-categoria="${clave}"]`).forEach((nodo) => {
+      nodo.classList.toggle('oculta', ocultar);
+    });
+    if (ocultar && zonaSeleccionada && zonaPorId(zonaSeleccionada).categoria === clave) cerrarFicha();
+  }
+
+  /* Zoom y desplazamiento */
+  function aplicarVista() {
+    vista.x = Math.min(0, Math.max(D.ancho * (1 - vista.escala), vista.x));
+    vista.y = Math.min(0, Math.max(D.alto * (1 - vista.escala), vista.y));
+    $('mp-vista').setAttribute('transform', `translate(${vista.x} ${vista.y}) scale(${vista.escala})`);
+    actualizarEscala(vista.escala);
+  }
+
+  /** Zoom manteniendo fijo el punto (px, py) en coordenadas del SVG. */
+  function zoomEn(px, py, factor) {
+    const nuevaEscala = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, vista.escala * factor));
+    const k = nuevaEscala / vista.escala;
+    vista.x = px - (px - vista.x) * k;
+    vista.y = py - (py - vista.y) * k;
+    vista.escala = nuevaEscala;
+    aplicarVista();
+  }
+
+  function restablecerVista() {
+    Object.assign(vista, { escala: 1, x: 0, y: 0 });
+    aplicarVista();
+  }
+
+  function iniciarInteraccion() {
+    const svg = $('mp-mapa');
+    const contenedor = $('mp-contenedor');
+    const tooltip = $('mp-tooltip');
+    const arrastre = { pendiente: false, activo: false, inicioX: 0, inicioY: 0, origenX: 0, origenY: 0 };
+    let ignorarClic = false;
+    let zonaHover = null;
+
+    // Zonas accesibles con teclado.
+    document.querySelectorAll('#mp-mapa .mp-zona').forEach((g) => {
+      g.setAttribute('tabindex', '0');
+      g.setAttribute('role', 'button');
+      g.setAttribute('aria-label', zonaPorId(g.dataset.zona).nombre);
+      g.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          seleccionarZona(g.dataset.zona);
+        }
+      });
+    });
+
+    /** Zona bajo el puntero: la propia zona o su llamada. */
+    function zonaDesdeEvento(e) {
+      return e.target.closest('#mp-mapa [data-zona]')?.dataset.zona || null;
+    }
+
+    function marcarHover(id) {
+      if (id === zonaHover) return;
+      if (zonaHover) $(zonaHover)?.classList.remove('is-hover');
+      zonaHover = id;
+      if (zonaHover) $(zonaHover)?.classList.add('is-hover');
+    }
+
+    function mostrarTooltip(e, texto) {
+      const caja = contenedor.getBoundingClientRect();
+      tooltip.textContent = texto;
+      tooltip.hidden = false;
+      const x = Math.min(e.clientX - caja.left + 14, caja.width - tooltip.offsetWidth - 4);
+      const y = Math.min(e.clientY - caja.top + 16, caja.height - tooltip.offsetHeight - 4);
+      tooltip.style.left = `${Math.max(4, x)}px`;
+      tooltip.style.top = `${Math.max(4, y)}px`;
+    }
+
+    function ocultarTooltip() {
+      tooltip.hidden = true;
+    }
+
+    svg.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      ignorarClic = false;
+      Object.assign(arrastre, {
+        pendiente: true, activo: false,
+        inicioX: e.clientX, inicioY: e.clientY, origenX: vista.x, origenY: vista.y,
+      });
+    });
+
+    svg.addEventListener('pointermove', (e) => {
+      if (arrastre.pendiente) {
+        const dx = e.clientX - arrastre.inicioX;
+        const dy = e.clientY - arrastre.inicioY;
+        if (!arrastre.activo && Math.hypot(dx, dy) > UMBRAL_ARRASTRE) {
+          arrastre.activo = true;
+          svg.setPointerCapture(e.pointerId);
+          svg.classList.add('arrastrando');
+          marcarHover(null);
+          ocultarTooltip();
+        }
+        if (arrastre.activo) {
+          const escalaPantalla = svg.getScreenCTM().a; // px de pantalla por unidad del viewBox
+          vista.x = arrastre.origenX + dx / escalaPantalla;
+          vista.y = arrastre.origenY + dy / escalaPantalla;
+          aplicarVista();
+          return;
+        }
+      }
+      const id = zonaDesdeEvento(e);
+      marcarHover(id);
+      if (id) {
+        const zona = zonaPorId(id);
+        mostrarTooltip(e, id === D.zonaPatio ? `${zona.nombre} · ${formatoPorcentaje.format(porcentajeOcupacion())} % ocupado` : zona.nombre);
+      } else {
+        ocultarTooltip();
+      }
+    });
+
+    function terminarArrastre(e) {
+      if (arrastre.activo) {
+        ignorarClic = true;
+        if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+        svg.classList.remove('arrastrando');
+      }
+      arrastre.pendiente = false;
+      arrastre.activo = false;
+    }
+    svg.addEventListener('pointerup', terminarArrastre);
+    svg.addEventListener('pointercancel', terminarArrastre);
+
+    svg.addEventListener('pointerleave', () => {
+      if (arrastre.activo) return;
+      marcarHover(null);
+      ocultarTooltip();
+    });
+
+    svg.addEventListener('click', (e) => {
+      if (ignorarClic) {
+        ignorarClic = false;
+        return;
+      }
+      const id = zonaDesdeEvento(e);
+      if (id) seleccionarZona(id);
+      else cerrarFicha();
+    });
+
+    svg.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const p = puntoSvg(svg, e.clientX, e.clientY);
+      zoomEn(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
+    }, { passive: false });
+
+    const centro = () => [D.ancho / 2, D.alto / 2];
+    $('mp-zoom-mas').addEventListener('click', () => zoomEn(...centro(), 1.4));
+    $('mp-zoom-menos').addEventListener('click', () => zoomEn(...centro(), 1 / 1.4));
+    $('mp-zoom-reset').addEventListener('click', restablecerVista);
+    $('mp-ficha-cerrar').addEventListener('click', cerrarFicha);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !$('vista-masterplan').hidden) cerrarFicha();
+    });
+
+    // Filtros desde la leyenda.
+    document.querySelectorAll('.mp-leyenda-item').forEach((boton) => {
+      boton.setAttribute('aria-pressed', 'true');
+      boton.title = 'Mostrar u ocultar esta capa';
+      boton.addEventListener('click', () => alternarCategoria(boton.dataset.categoria, boton));
+    });
+
+    // Slider de ocupación.
+    const slider = $('mp-ocupacion-slider');
+    slider.max = String(plazas.length);
+    slider.value = String(ocupacion);
+    slider.addEventListener('input', () => {
+      aplicarOcupacion(Number(slider.value));
+      actualizarPanelOcupacion();
+    });
+    actualizarPanelOcupacion();
+  }
+
   // === INICIO ===
   window.iniciarMasterPlan = function iniciarMasterPlan() {
     dibujarEntorno(document.getElementById('mp-capa-entorno'));
@@ -390,6 +631,7 @@
     construirLeyenda();
     construirEscala();
     actualizarEscala();
-    window.addEventListener('resize', () => actualizarEscala());
+    window.addEventListener('resize', () => actualizarEscala(vista.escala));
+    iniciarInteraccion();
   };
 }());

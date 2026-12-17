@@ -99,6 +99,14 @@
             </g>
           </svg>
 
+          <div class="controles-zoom" role="group" aria-label="Controles de zoom del master plan">
+            <button type="button" id="mp-zoom-mas" title="Acercar" aria-label="Acercar">+</button>
+            <button type="button" id="mp-zoom-menos" title="Alejar" aria-label="Alejar">−</button>
+            <button type="button" id="mp-zoom-reset" title="Restablecer vista" aria-label="Restablecer vista">⟲</button>
+          </div>
+
+          <div id="mp-tooltip" class="tooltip" role="tooltip" hidden></div>
+
           <div class="mp-cuadro">
             <p id="mp-proyecto" class="mp-cuadro-proyecto"></p>
             <p id="mp-proyecto-datos" class="mp-cuadro-datos"></p>
@@ -125,6 +133,42 @@
         </div>
       </div>
     </section>
+
+    <aside class="mp-lateral">
+      <section class="tarjeta mp-ocupacion" aria-labelledby="mp-ocupacion-titulo">
+        <h2 id="mp-ocupacion-titulo">Ocupación del nuevo patio</h2>
+        <label for="mp-ocupacion-slider">Unidades estacionadas</label>
+        <input type="range" id="mp-ocupacion-slider" min="0" max="2450" step="1">
+        <div class="mp-ocupacion-barra" aria-hidden="true"><span id="mp-ocupacion-relleno"></span></div>
+        <p class="mp-ocupacion-cifras">
+          <strong id="mp-ocupacion-unidades"></strong> / <span id="mp-ocupacion-capacidad"></span> unidades
+          <span id="mp-ocupacion-porcentaje" class="mp-ocupacion-porcentaje"></span>
+        </p>
+        <p id="mp-ocupacion-libres" class="mp-ocupacion-libres"></p>
+      </section>
+
+      <section id="mp-ficha" class="tarjeta ficha" aria-live="polite" hidden>
+        <button type="button" id="mp-ficha-cerrar" class="ficha-cerrar" aria-label="Cerrar ficha">×</button>
+        <p class="ficha-etiqueta">Ficha de zona</p>
+        <h2 id="mp-ficha-nombre"></h2>
+        <dl>
+          <dt>Capa</dt>
+          <dd><span id="mp-ficha-muestra" class="leyenda-muestra"></span> <span id="mp-ficha-categoria"></span></dd>
+          <dt>Área estimada</dt>
+          <dd id="mp-ficha-area"></dd>
+          <div id="mp-fila-capacidad" class="ficha-fila">
+            <dt>Capacidad</dt>
+            <dd id="mp-ficha-capacidad"></dd>
+          </div>
+          <div id="mp-fila-ocupacion" class="ficha-fila">
+            <dt>Ocupación</dt>
+            <dd id="mp-ficha-ocupacion"></dd>
+          </div>
+        </dl>
+        <h3>Descripción</h3>
+        <p id="mp-ficha-descripcion"></p>
+      </section>
+    </aside>
   </main>
 
   <script src="js/zones.js"></script>

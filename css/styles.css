@@ -584,3 +584,88 @@ body {
   transform: translateX(-50%);
   white-space: nowrap;
 }
+
+/* ---------- Interactividad del Master Plan ---------- */
+#mp-mapa { touch-action: none; cursor: grab; }
+#mp-mapa.arrastrando,
+#mp-mapa.arrastrando .mp-zona,
+#mp-mapa.arrastrando .mp-llamada { cursor: grabbing; }
+
+.mp-zona,
+.mp-llamada { cursor: pointer; outline: none; }
+.mp-zona.is-hover,
+.mp-zona:focus-visible { filter: url(#mp-resalte-hover); }
+.mp-zona.is-selected { filter: url(#mp-resalte-seleccion); }
+
+.mp-leyenda-item { cursor: pointer; }
+.mp-leyenda-item:hover { background: #eef2f5; }
+.mp-leyenda-item:focus-visible { outline: 2px solid #1565c0; }
+.mp-leyenda-item.apagado { opacity: 0.4; text-decoration: line-through; }
+
+/* Columna lateral */
+.mp-lateral {
+  flex: 0 0 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-height: 100%;
+  overflow-y: auto;
+}
+.tarjeta {
+  padding: 16px 18px;
+  border-radius: 6px;
+  background: #ffffff;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+.mp-lateral .ficha {
+  flex: none;
+  align-self: stretch;
+  max-height: none;
+  overflow: visible;
+}
+.ficha-fila { display: contents; }
+.ficha-fila[hidden] { display: none; }
+
+/* Ocupación del patio */
+.mp-ocupacion h2 { margin: 0 0 12px; font-size: 15px; }
+.mp-ocupacion label {
+  display: block;
+  margin-bottom: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #5c6770;
+}
+.mp-ocupacion input[type="range"] {
+  width: 100%;
+  margin: 0 0 8px;
+  accent-color: #1565c0;
+  cursor: pointer;
+}
+.mp-ocupacion-barra {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: #e3e7ea;
+}
+.mp-ocupacion-barra span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #2e7d32, #f9a825 75%, #c62828);
+  background-size: 268px 100%;
+}
+.mp-ocupacion-cifras {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 10px 0 2px;
+  font-size: 13px;
+}
+.mp-ocupacion-cifras strong { font-size: 18px; }
+.mp-ocupacion-porcentaje {
+  margin-left: auto;
+  font-size: 18px;
+  font-weight: 700;
+  color: #1565c0;
+}
+.mp-ocupacion-libres { margin: 0; font-size: 12px; color: #5c6770; }
