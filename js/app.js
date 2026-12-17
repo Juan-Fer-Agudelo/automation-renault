@@ -339,15 +339,229 @@ function construirLeyenda() {
   const lista = document.getElementById('leyenda-lista');
   Object.entries(CATEGORIAS).forEach(([clave, categoria]) => {
     const item = document.createElement('li');
-    item.className = 'leyenda-item';
-    item.dataset.categoria = clave;
+    const boton = document.createElement('button');
+    boton.type = 'button';
+    boton.className = 'leyenda-item';
+    boton.dataset.categoria = clave;
+    boton.setAttribute('aria-pressed', 'true');
+    boton.title = 'Mostrar u ocultar esta capa';
     const muestra = document.createElement('span');
     muestra.className = 'leyenda-muestra';
     muestra.style.background = categoria.color;
     const nombre = document.createElement('span');
     nombre.textContent = categoria.nombre;
-    item.append(muestra, nombre);
+    boton.append(muestra, nombre);
+    boton.addEventListener('click', () => alternarCategoria(clave, boton));
+    item.appendChild(boton);
     lista.appendChild(item);
+  });
+}
+
+/* ---------- Interactividad: hover, ficha, filtros y zoom ---------- */
+
+const vista = { escala: 1, x: 0, y: 0 };
+const ZOOM_MIN = 1;
+const ZOOM_MAX = 6;
+const UMBRAL_ARRASTRE = 4; // px de pantalla antes de considerar que es un arrastre
+const categoriasOcultas = new Set();
+let zonaSeleccionada = null;
+
+function zonaPorId(id) {
+  return ZONAS.find((zona) => zona.id === id);
+}
+
+function grupoZona(id) {
+  return document.querySelector(`#mapa .zona[data-zona="${id}"]`);
+}
+
+/* Filtros por categoría */
+function alternarCategoria(clave, boton) {
+  const ocultar = !categoriasOcultas.has(clave);
+  if (ocultar) categoriasOcultas.add(clave);
+  else categoriasOcultas.delete(clave);
+  boton.setAttribute('aria-pressed', String(!ocultar));
+  boton.classList.toggle('apagado', ocultar);
+  document.querySelectorAll(`#mapa [data-categoria="${clave}"]`).forEach((nodo) => {
+    nodo.classList.toggle('oculta', ocultar);
+  });
+  if (ocultar && zonaSeleccionada && zonaPorId(zonaSeleccionada).categoria === clave) cerrarFicha();
+}
+
+/* Ficha lateral */
+function seleccionarZona(id) {
+  const zona = zonaPorId(id);
+  if (!zona) return;
+  if (zonaSeleccionada) grupoZona(zonaSeleccionada)?.classList.remove('is-selected');
+  zonaSeleccionada = id;
+  grupoZona(id)?.classList.add('is-selected');
+
+  const estado = ESTADOS[zona.estado] || { texto: zona.estado || 'Sin estado', color: '#757575' };
+  document.getElementById('ficha-nombre').textContent = zona.nombre;
+  document.getElementById('ficha-tipo').textContent = zona.tipo || '—';
+  document.getElementById('ficha-categoria').textContent = CATEGORIAS[zona.categoria].nombre;
+  document.getElementById('ficha-descripcion').textContent = zona.descripcion || 'Sin descripción.';
+  const etiquetaEstado = document.getElementById('ficha-estado');
+  etiquetaEstado.textContent = estado.texto;
+  etiquetaEstado.style.background = estado.color;
+  document.getElementById('ficha-muestra').style.background = zona.color || CATEGORIAS[zona.categoria].color;
+  document.getElementById('ficha').hidden = false;
+}
+
+function cerrarFicha() {
+  if (zonaSeleccionada) grupoZona(zonaSeleccionada)?.classList.remove('is-selected');
+  zonaSeleccionada = null;
+  document.getElementById('ficha').hidden = true;
+}
+
+/* Zoom y desplazamiento */
+function aplicarVista() {
+  const minX = MAPA.ancho * (1 - vista.escala);
+  const minY = MAPA.alto * (1 - vista.escala);
+  vista.x = Math.min(0, Math.max(minX, vista.x));
+  vista.y = Math.min(0, Math.max(minY, vista.y));
+  document.getElementById('vista').setAttribute('transform', `translate(${vista.x} ${vista.y}) scale(${vista.escala})`);
+}
+
+/** Zoom manteniendo fijo el punto (px, py) en coordenadas del SVG. */
+function zoomEn(px, py, factor) {
+  const nuevaEscala = Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, vista.escala * factor));
+  const k = nuevaEscala / vista.escala;
+  vista.x = px - (px - vista.x) * k;
+  vista.y = py - (py - vista.y) * k;
+  vista.escala = nuevaEscala;
+  aplicarVista();
+}
+
+function restablecerVista() {
+  Object.assign(vista, { escala: 1, x: 0, y: 0 });
+  aplicarVista();
+}
+
+/** Convierte coordenadas de pantalla a coordenadas del viewBox. */
+function puntoSvg(svg, clienteX, clienteY) {
+  const punto = svg.createSVGPoint();
+  punto.x = clienteX;
+  punto.y = clienteY;
+  return punto.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+function iniciarInteraccion() {
+  const svg = document.getElementById('mapa');
+  const contenedor = document.getElementById('mapa-contenedor');
+  const tooltip = document.getElementById('tooltip');
+  const arrastre = { pendiente: false, activo: false, inicioX: 0, inicioY: 0, origenX: 0, origenY: 0 };
+  let ignorarClic = false;
+  let zonaHover = null;
+
+  // Zonas accesibles con teclado.
+  document.querySelectorAll('#mapa .zona').forEach((g) => {
+    g.setAttribute('tabindex', '0');
+    g.setAttribute('role', 'button');
+    g.setAttribute('aria-label', zonaPorId(g.dataset.zona).nombre);
+    g.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        seleccionarZona(g.dataset.zona);
+      }
+    });
+  });
+
+  function marcarHover(g) {
+    if (g === zonaHover) return;
+    zonaHover?.classList.remove('is-hover');
+    zonaHover = g;
+    zonaHover?.classList.add('is-hover');
+  }
+
+  function mostrarTooltip(e, texto) {
+    const caja = contenedor.getBoundingClientRect();
+    tooltip.textContent = texto;
+    tooltip.hidden = false;
+    const x = Math.min(e.clientX - caja.left + 14, caja.width - tooltip.offsetWidth - 4);
+    const y = Math.min(e.clientY - caja.top + 16, caja.height - tooltip.offsetHeight - 4);
+    tooltip.style.left = `${Math.max(4, x)}px`;
+    tooltip.style.top = `${Math.max(4, y)}px`;
+  }
+
+  function ocultarTooltip() {
+    tooltip.hidden = true;
+  }
+
+  svg.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    ignorarClic = false;
+    Object.assign(arrastre, {
+      pendiente: true, activo: false,
+      inicioX: e.clientX, inicioY: e.clientY, origenX: vista.x, origenY: vista.y,
+    });
+  });
+
+  svg.addEventListener('pointermove', (e) => {
+    if (arrastre.pendiente) {
+      const dx = e.clientX - arrastre.inicioX;
+      const dy = e.clientY - arrastre.inicioY;
+      if (!arrastre.activo && Math.hypot(dx, dy) > UMBRAL_ARRASTRE) {
+        arrastre.activo = true;
+        svg.setPointerCapture(e.pointerId);
+        svg.classList.add('arrastrando');
+        marcarHover(null);
+        ocultarTooltip();
+      }
+      if (arrastre.activo) {
+        const escalaPantalla = svg.getScreenCTM().a; // px de pantalla por unidad del viewBox
+        vista.x = arrastre.origenX + dx / escalaPantalla;
+        vista.y = arrastre.origenY + dy / escalaPantalla;
+        aplicarVista();
+        return;
+      }
+    }
+    const g = e.target.closest('.zona');
+    marcarHover(g);
+    if (g) mostrarTooltip(e, zonaPorId(g.dataset.zona).nombre);
+    else ocultarTooltip();
+  });
+
+  function terminarArrastre(e) {
+    if (arrastre.activo) {
+      ignorarClic = true;
+      if (svg.hasPointerCapture(e.pointerId)) svg.releasePointerCapture(e.pointerId);
+      svg.classList.remove('arrastrando');
+    }
+    arrastre.pendiente = false;
+    arrastre.activo = false;
+  }
+  svg.addEventListener('pointerup', terminarArrastre);
+  svg.addEventListener('pointercancel', terminarArrastre);
+
+  svg.addEventListener('pointerleave', () => {
+    if (arrastre.activo) return;
+    marcarHover(null);
+    ocultarTooltip();
+  });
+
+  svg.addEventListener('click', (e) => {
+    if (ignorarClic) {
+      ignorarClic = false;
+      return;
+    }
+    const g = e.target.closest('.zona');
+    if (g) seleccionarZona(g.dataset.zona);
+    else cerrarFicha();
+  });
+
+  svg.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const p = puntoSvg(svg, e.clientX, e.clientY);
+    zoomEn(p.x, p.y, Math.exp(-e.deltaY * 0.0015));
+  }, { passive: false });
+
+  const centro = () => [MAPA.ancho / 2, MAPA.alto / 2];
+  document.getElementById('zoom-mas').addEventListener('click', () => zoomEn(...centro(), 1.4));
+  document.getElementById('zoom-menos').addEventListener('click', () => zoomEn(...centro(), 1 / 1.4));
+  document.getElementById('zoom-reset').addEventListener('click', restablecerVista);
+  document.getElementById('ficha-cerrar').addEventListener('click', cerrarFicha);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') cerrarFicha();
   });
 }
 
@@ -357,6 +571,7 @@ function iniciar() {
   dibujarZonas(document.getElementById('capa-zonas'));
   dibujarRotulos(document.getElementById('capa-rotulos'));
   construirLeyenda();
+  iniciarInteraccion();
 }
 
 document.addEventListener('DOMContentLoaded', iniciar);

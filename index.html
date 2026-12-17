@@ -9,6 +9,7 @@
 <body>
   <header class="app-header">
     <h1>Layout Cenital de Planta Industrial</h1>
+    <p class="ayuda">Rueda del ratón: zoom · Arrastrar: desplazar · Clic en una zona: ver ficha</p>
   </header>
 
   <main class="app-main">
@@ -16,6 +17,15 @@
       <div id="mapa-contenedor" class="mapa-contenedor">
         <svg id="mapa" viewBox="0 0 1152 864" xmlns="http://www.w3.org/2000/svg"
              role="img" aria-label="Plano cenital de la planta industrial">
+          <defs>
+            <filter id="resalte-hover" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#ffb300" flood-opacity="1"/>
+            </filter>
+            <filter id="resalte-seleccion" x="-10%" y="-10%" width="120%" height="120%">
+              <feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#e65100" flood-opacity="1"/>
+              <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#e65100" flood-opacity="0.8"/>
+            </filter>
+          </defs>
           <g id="vista">
             <rect id="terreno" x="0" y="0" width="1152" height="864"/>
             <g id="capa-entorno"></g>
@@ -24,12 +34,37 @@
           </g>
         </svg>
 
+        <div class="controles-zoom" role="group" aria-label="Controles de zoom">
+          <button type="button" id="zoom-mas" title="Acercar" aria-label="Acercar">+</button>
+          <button type="button" id="zoom-menos" title="Alejar" aria-label="Alejar">−</button>
+          <button type="button" id="zoom-reset" title="Restablecer vista" aria-label="Restablecer vista">⟲</button>
+        </div>
+
         <div id="leyenda" class="leyenda">
           <h2>LEYENDA:</h2>
           <ul id="leyenda-lista"></ul>
+          <p class="leyenda-ayuda">Clic para mostrar u ocultar capas</p>
         </div>
+
+        <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
       </div>
     </section>
+
+    <aside id="ficha" class="ficha" aria-live="polite" hidden>
+      <button type="button" id="ficha-cerrar" class="ficha-cerrar" aria-label="Cerrar ficha">×</button>
+      <p class="ficha-etiqueta">Ficha de zona</p>
+      <h2 id="ficha-nombre"></h2>
+      <dl>
+        <dt>Tipo</dt>
+        <dd id="ficha-tipo"></dd>
+        <dt>Categoría</dt>
+        <dd><span id="ficha-muestra" class="leyenda-muestra"></span> <span id="ficha-categoria"></span></dd>
+        <dt>Estado</dt>
+        <dd><span id="ficha-estado" class="ficha-estado"></span></dd>
+      </dl>
+      <h3>Descripción</h3>
+      <p id="ficha-descripcion"></p>
+    </aside>
   </main>
 
   <script src="js/zones.js"></script>
