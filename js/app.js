@@ -404,6 +404,12 @@ function seleccionarZona(id) {
   etiquetaEstado.textContent = estado.texto;
   etiquetaEstado.style.background = estado.color;
   document.getElementById('ficha-muestra').style.background = zona.color || CATEGORIAS[zona.categoria].color;
+  const enlace = document.getElementById('ficha-enlace');
+  enlace.hidden = !zona.enlace;
+  if (zona.enlace) {
+    enlace.textContent = zona.enlace.texto;
+    enlace.href = zona.enlace.href;
+  }
   document.getElementById('ficha').hidden = false;
 }
 

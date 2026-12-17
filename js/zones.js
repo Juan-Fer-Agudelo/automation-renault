@@ -38,6 +38,7 @@ const ESTADOS = {
  *                 { tipo: 'rect', x, y, ancho, alto, color? }
  *                 { tipo: 'poligono', puntos: 'x,y x,y ...', punteado?: true }
  *   detalle     (opcional) dibujo adicional; ver DETALLES en js/app.js
+ *   enlace      (opcional) { texto, href } botón en la ficha, p. ej. hacia '#masterplan'
  *   rotulo      { x, y, lineas: [...], tamano? } centro del rótulo en el mapa
  */
 const ZONAS = [
@@ -157,6 +158,7 @@ const ZONAS = [
     descripcion: 'Estacionamiento de vehículos terminados y del personal, con calles de maniobra.',
     formas: [{ tipo: 'rect', x: 416, y: 546, ancho: 327, alto: 116 }],
     detalle: { tipo: 'vehiculos', filas: [8, 20, 46, 58, 84, 96], paleta: 'mixta', ocupacion: 0.85 },
+    enlace: { texto: 'Ver proyecto de ampliación', href: '#masterplan' },
     rotulo: { x: 560, y: 628, lineas: ['ESTACIONAMIENTO / PATIO DE MANIOBRAS'], tamano: 10 },
   },
   {
