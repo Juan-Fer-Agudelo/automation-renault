@@ -421,3 +421,56 @@ body {
   letter-spacing: 0.3px;
   color: #333333;
 }
+
+/* ---------- Plano del Master Plan ---------- */
+.mapa-contenedor--mp {
+  max-width: none;
+  aspect-ratio: 1280 / 600;
+  border-radius: 0;
+  box-shadow: none;
+  background: #a9b98a;
+}
+#mp-mapa {
+  display: block;
+  width: 100%;
+  height: 100%;
+  user-select: none;
+}
+
+.mp-terreno { fill: #a9b98a; }
+.mp-pavimento { fill: #b3b0a8; }
+.mp-casa { stroke: rgba(0, 0, 0, 0.25); stroke-width: 0.5; }
+.mp-cancha { fill: #5f9a3e; }
+.mp-cancha-lineas { fill: none; stroke: #e8f3de; stroke-width: 1; }
+.mp-tanque { fill: #c9ccd0; stroke: #7d8287; stroke-width: 1; }
+.mp-tanque-tapa { fill: #e3e5e8; stroke: #9aa0a6; stroke-width: 0.5; }
+
+.mp-via { fill: none; stroke: #8a8e93; stroke-linejoin: round; }
+.mp-via-linea {
+  fill: none;
+  stroke: #f4f4f4;
+  stroke-width: 0.9;
+  stroke-dasharray: 8 6;
+  pointer-events: none;
+}
+
+.mp-forma { stroke: rgba(0, 0, 0, 0.25); stroke-width: 0.8; }
+.mp-contorno { fill: none; stroke: #4a5560; stroke-width: 1; }
+.mp-junta { stroke: rgba(40, 50, 58, 0.45); stroke-width: 0.6; }
+.mp-cumbrera { stroke: rgba(40, 50, 58, 0.6); stroke-width: 1; }
+.mp-nave-faldon { fill: rgba(255, 255, 255, 0.2); }
+.mp-nave-lucernario { fill: rgba(20, 30, 40, 0.28); }
+
+.mp-plaza { stroke: rgba(0, 0, 0, 0.35); stroke-width: 0.3; }
+/* Las plazas libres ocultan el color del vehículo (la regla CSS tiene prioridad sobre el atributo fill). */
+.mp-plaza.libre { fill: #7f8388; stroke: rgba(255, 255, 255, 0.35); }
+.mp-vehiculo { stroke: rgba(0, 0, 0, 0.35); stroke-width: 0.3; }
+.mp-contenedor { stroke: rgba(0, 0, 0, 0.4); stroke-width: 0.4; }
+
+.mp-cobertizo-borde { fill: none; stroke: #e08a3c; stroke-width: 2; }
+.mp-cobertizo-cumbrera { stroke: #c9b9a2; stroke-width: 1.2; }
+.mp-caseta { fill: #ffffff; stroke: #b3302c; stroke-width: 1.2; }
+.mp-barrera { stroke: #d32f2f; stroke-width: 2; stroke-dasharray: 3 3; }
+
+.mp-arbol { fill: #4f7f36; stroke: #36602a; stroke-width: 0.5; }
+.mp-arbol-oscuro { fill: #3f6d2d; }

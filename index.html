@@ -79,12 +79,34 @@
           <p class="mp-subtitulo">DISPOSICIÓN GENERAL DEL COMPLEJO INDUSTRIAL Y NUEVO PATIO DE VEHÍCULOS</p>
           <p class="mp-linea">VISTA CENITAL DESDE EL AIRE / PLANTA DE CONJUNTO</p>
         </header>
+
+        <div id="mp-contenedor" class="mapa-contenedor mapa-contenedor--mp">
+          <svg id="mp-mapa" viewBox="0 0 1280 600" xmlns="http://www.w3.org/2000/svg"
+               role="img" aria-label="Master plan: planta de conjunto del complejo industrial">
+            <defs>
+              <filter id="mp-resalte-hover" x="-10%" y="-10%" width="120%" height="120%">
+                <feDropShadow dx="0" dy="0" stdDeviation="3" flood-color="#ffb300" flood-opacity="1"/>
+              </filter>
+              <filter id="mp-resalte-seleccion" x="-10%" y="-10%" width="120%" height="120%">
+                <feDropShadow dx="0" dy="0" stdDeviation="2" flood-color="#e65100" flood-opacity="1"/>
+                <feDropShadow dx="0" dy="0" stdDeviation="4" flood-color="#e65100" flood-opacity="0.8"/>
+              </filter>
+            </defs>
+            <g id="mp-vista">
+              <g id="mp-capa-entorno"></g>
+              <g id="mp-capa-zonas"></g>
+              <g id="mp-capa-llamadas"></g>
+            </g>
+          </svg>
+        </div>
       </div>
     </section>
   </main>
 
   <script src="js/zones.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/masterplan-data.js"></script>
+  <script src="js/masterplan.js"></script>
   <script src="js/vistas.js"></script>
 </body>
 </html>
