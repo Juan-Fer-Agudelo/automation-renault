@@ -261,6 +261,114 @@
     });
   }
 
+  /* ---------- Llamadas (callouts) ---------- */
+
+  const LLAMADA = { tamano: 10, interlineado: 12, margen: 5 };
+
+  /** Caja blanca con borde, texto en mayúsculas y línea guía hasta el punto señalado. */
+  function dibujarLlamadas(capa) {
+    D.zonas.forEach((zona) => {
+      const ll = zona.llamada;
+      if (!ll) return;
+      const g = crearSvg('g', { class: 'mp-llamada', 'data-zona': zona.id, 'data-categoria': zona.categoria }, capa);
+      const linea = crearSvg('line', { class: 'mp-llamada-linea' }, g);
+      const [tx, ty] = ll.objetivo;
+      crearSvg('circle', { cx: tx, cy: ty, r: 2.5, class: 'mp-llamada-punto' }, g);
+      const caja = crearSvg('rect', { class: 'mp-llamada-caja' }, g);
+      const texto = crearSvg('text', { class: 'mp-llamada-texto', 'font-size': LLAMADA.tamano }, g);
+      const tspans = ll.lineas.map((contenido, i) => {
+        // Cada línea necesita su x antes de medir; si no, se mide como una sola línea continua.
+        const tspan = crearSvg('tspan', {
+          x: ll.x + LLAMADA.margen,
+          y: ll.y + LLAMADA.margen + LLAMADA.tamano * 0.85 + i * LLAMADA.interlineado,
+        }, texto);
+        tspan.textContent = contenido.toUpperCase();
+        return tspan;
+      });
+
+      // Mide el texto y mantiene la caja dentro del plano.
+      const ancho = texto.getBBox().width + LLAMADA.margen * 2;
+      const alto = LLAMADA.margen * 2 + LLAMADA.tamano + (ll.lineas.length - 1) * LLAMADA.interlineado;
+      const x = Math.max(4, Math.min(ll.x, D.ancho - 4 - ancho));
+      const y = ll.y;
+      tspans.forEach((tspan) => tspan.setAttribute('x', x + LLAMADA.margen));
+      Object.entries({ x, y, width: ancho, height: alto }).forEach(([k, v]) => caja.setAttribute(k, v));
+
+      // La línea guía sale del lado de la caja más cercano al objetivo.
+      let sx;
+      let sy;
+      if (tx < x) [sx, sy] = [x, y + alto / 2];
+      else if (tx > x + ancho) [sx, sy] = [x + ancho, y + alto / 2];
+      else [sx, sy] = [tx, ty < y ? y : y + alto];
+      Object.entries({ x1: sx, y1: sy, x2: tx, y2: ty }).forEach(([k, v]) => linea.setAttribute(k, v));
+    });
+  }
+
+  /* ---------- Cuadro del proyecto, leyenda y escala ---------- */
+
+  const formatoNumero = new Intl.NumberFormat('es-MX');
+  const ESCALA_METROS = [0, 50, 100, 200];
+
+  function rellenarCuadroProyecto() {
+    const patio = zonaPorId(D.zonaPatio);
+    document.getElementById('mp-proyecto').textContent = `PROYECTO: ${D.proyecto}`;
+    document.getElementById('mp-proyecto-datos').textContent =
+      `ÁREA TOTAL: ~${formatoNumero.format(areas.get(D.zonaPatio))} m² // `
+      + `CAPACIDAD PATIO: ${formatoNumero.format(patio?.capacidad ?? 0)} UNIDADES`;
+  }
+
+  function construirLeyenda() {
+    const lista = document.getElementById('mp-leyenda-lista');
+    Object.entries(D.categorias).forEach(([clave, categoria]) => {
+      const item = document.createElement('li');
+      const boton = document.createElement('button');
+      boton.type = 'button';
+      boton.className = 'mp-leyenda-item';
+      boton.dataset.categoria = clave;
+      const muestra = document.createElement('span');
+      muestra.className = 'mp-leyenda-muestra';
+      muestra.style.background = categoria.color;
+      const nombre = document.createElement('span');
+      nombre.textContent = categoria.nombre;
+      boton.append(muestra, nombre);
+      item.appendChild(boton);
+      lista.appendChild(item);
+    });
+  }
+
+  function construirEscala() {
+    const barra = document.getElementById('mp-escala-barra');
+    const etiquetas = document.getElementById('mp-escala-etiquetas');
+    const maximo = ESCALA_METROS[ESCALA_METROS.length - 1];
+    ESCALA_METROS.forEach((metros, i) => {
+      if (i > 0) {
+        const tramo = document.createElement('span');
+        tramo.className = i % 2 ? 'mp-escala-tramo oscuro' : 'mp-escala-tramo';
+        tramo.style.width = `${((metros - ESCALA_METROS[i - 1]) / maximo) * 100}%`;
+        barra.appendChild(tramo);
+      }
+      const etiqueta = document.createElement('span');
+      etiqueta.style.left = `${(metros / maximo) * 100}%`;
+      etiquetas.appendChild(etiqueta);
+    });
+  }
+
+  /**
+   * Ajusta la escala gráfica: la barra mide `maximo` metros con zoom 1 y
+   * mantiene su ancho en pantalla; con zoom, las etiquetas se dividen por la escala.
+   */
+  function actualizarEscala(escala = 1) {
+    const ctm = document.getElementById('mp-mapa').getScreenCTM();
+    if (!ctm) return;
+    const maximo = ESCALA_METROS[ESCALA_METROS.length - 1];
+    document.getElementById('mp-escala-barra').style.width = `${(maximo / D.metrosPorUnidad) * ctm.a}px`;
+    const etiquetas = document.getElementById('mp-escala-etiquetas').children;
+    ESCALA_METROS.forEach((metros, i) => {
+      const valor = formatoNumero.format(Math.round(metros / escala));
+      etiquetas[i].textContent = i === ESCALA_METROS.length - 1 ? `${valor} m` : valor;
+    });
+  }
+
   /* ---------- Ocupación del nuevo patio ---------- */
 
   /** Marca como ocupadas las primeras `n` plazas. Solo toca las plazas que cambian. */
@@ -276,6 +384,12 @@
   window.iniciarMasterPlan = function iniciarMasterPlan() {
     dibujarEntorno(document.getElementById('mp-capa-entorno'));
     dibujarZonas(document.getElementById('mp-capa-zonas'));
+    dibujarLlamadas(document.getElementById('mp-capa-llamadas'));
     aplicarOcupacion(D.ocupacionInicial);
+    rellenarCuadroProyecto();
+    construirLeyenda();
+    construirEscala();
+    actualizarEscala();
+    window.addEventListener('resize', () => actualizarEscala());
   };
 }());
