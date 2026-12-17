@@ -309,10 +309,54 @@ function dibujarZonas(capa) {
   });
 }
 
+/* ---------- Rótulos y leyenda ---------- */
+
+/** Rótulo de cada zona con fondo blanco semitransparente. */
+function dibujarRotulos(capa) {
+  ZONAS.forEach((zona) => {
+    if (!zona.rotulo) return;
+    const { x, y, lineas, tamano = 12 } = zona.rotulo;
+    const g = crearSvg('g', { class: 'rotulo', 'data-zona': zona.id, 'data-categoria': zona.categoria }, capa);
+    const fondo = crearSvg('rect', { class: 'rotulo-fondo', rx: 3 }, g);
+    const texto = crearSvg('text', { class: 'rotulo-texto', 'font-size': tamano }, g);
+    const interlineado = tamano * 1.25;
+    const yInicial = y - ((lineas.length - 1) * interlineado) / 2;
+    lineas.forEach((linea, i) => {
+      const tspan = crearSvg('tspan', { x, y: yInicial + i * interlineado }, texto);
+      tspan.textContent = linea;
+    });
+    const caja = texto.getBBox();
+    const margen = 4;
+    fondo.setAttribute('x', caja.x - margen);
+    fondo.setAttribute('y', caja.y - margen / 2);
+    fondo.setAttribute('width', caja.width + margen * 2);
+    fondo.setAttribute('height', caja.height + margen);
+  });
+}
+
+/** Leyenda de categorías (arriba a la derecha del mapa). */
+function construirLeyenda() {
+  const lista = document.getElementById('leyenda-lista');
+  Object.entries(CATEGORIAS).forEach(([clave, categoria]) => {
+    const item = document.createElement('li');
+    item.className = 'leyenda-item';
+    item.dataset.categoria = clave;
+    const muestra = document.createElement('span');
+    muestra.className = 'leyenda-muestra';
+    muestra.style.background = categoria.color;
+    const nombre = document.createElement('span');
+    nombre.textContent = categoria.nombre;
+    item.append(muestra, nombre);
+    lista.appendChild(item);
+  });
+}
+
 // === INICIO ===
 function iniciar() {
   dibujarEntorno(document.getElementById('capa-entorno'));
   dibujarZonas(document.getElementById('capa-zonas'));
+  dibujarRotulos(document.getElementById('capa-rotulos'));
+  construirLeyenda();
 }
 
 document.addEventListener('DOMContentLoaded', iniciar);

@@ -149,3 +149,55 @@ body {
 .arbol-brillo { fill: #78ad5a; opacity: 0.7; }
 .tanque { fill: #3d8fc6; stroke: #1f5f8c; stroke-width: 1.2; }
 .tanque-tapa { fill: #63aee0; stroke: #2a6f9e; stroke-width: 0.6; }
+
+/* ---------- Rótulos ---------- */
+.rotulo { pointer-events: none; }
+.rotulo-fondo {
+  fill: #ffffff;
+  fill-opacity: 0.78;
+  stroke: rgba(0, 0, 0, 0.15);
+  stroke-width: 0.6;
+}
+.rotulo-texto {
+  font-family: Arial, sans-serif;
+  font-weight: 700;
+  fill: #1d2a33;
+  text-anchor: middle;
+  dominant-baseline: middle;
+}
+
+/* ---------- Leyenda ---------- */
+.leyenda {
+  position: absolute;
+  top: 26%;
+  right: 1.5%;
+  min-width: 190px;
+  padding: 8px 10px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 1px solid #9aa3aa;
+  border-radius: 4px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.2);
+  font-size: 11px;
+}
+.leyenda h2 {
+  margin: 0 0 6px;
+  font-size: 11px;
+  letter-spacing: 0.5px;
+}
+.leyenda ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leyenda-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 0;
+}
+.leyenda-muestra {
+  flex: 0 0 auto;
+  width: 14px;
+  height: 10px;
+  border: 1px solid rgba(0, 0, 0, 0.35);
+}
