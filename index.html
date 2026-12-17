@@ -3,16 +3,20 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Layout Cenital – Planta Industrial</title>
+  <title>Planta Industrial – Layout y Master Plan</title>
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
   <header class="app-header">
-    <h1>Layout Cenital de Planta Industrial</h1>
+    <h1>Planta Industrial</h1>
+    <nav class="pestanas" role="tablist" aria-label="Vistas">
+      <a href="#layout" class="pestana" role="tab" data-vista="layout" aria-controls="vista-layout">Layout general</a>
+      <a href="#masterplan" class="pestana" role="tab" data-vista="masterplan" aria-controls="vista-masterplan">Master Plan / Ampliación</a>
+    </nav>
     <p class="ayuda">Rueda del ratón: zoom · Arrastrar: desplazar · Clic en una zona: ver ficha</p>
   </header>
 
-  <main class="app-main">
+  <main id="vista-layout" class="app-main vista" role="tabpanel">
     <section class="mapa-zona">
       <div id="mapa-contenedor" class="mapa-contenedor">
         <svg id="mapa" viewBox="0 0 1152 864" xmlns="http://www.w3.org/2000/svg"
@@ -67,7 +71,12 @@
     </aside>
   </main>
 
+  <main id="vista-masterplan" class="app-main vista" role="tabpanel" hidden>
+    <p class="vista-vacia">Master Plan en preparación.</p>
+  </main>
+
   <script src="js/zones.js"></script>
   <script src="js/app.js"></script>
+  <script src="js/vistas.js"></script>
 </body>
 </html>

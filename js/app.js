@@ -566,12 +566,12 @@ function iniciarInteraccion() {
 }
 
 // === INICIO ===
-function iniciar() {
+// La llama js/vistas.js la primera vez que se muestra la vista (los rótulos
+// necesitan que el SVG sea visible para medir el texto con getBBox).
+function iniciarLayout() {
   dibujarEntorno(document.getElementById('capa-entorno'));
   dibujarZonas(document.getElementById('capa-zonas'));
   dibujarRotulos(document.getElementById('capa-rotulos'));
   construirLeyenda();
   iniciarInteraccion();
 }
-
-document.addEventListener('DOMContentLoaded', iniciar);
