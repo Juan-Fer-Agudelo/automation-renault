@@ -1,0 +1,8 @@
+{
+  "name": "Rust — Ingeniería de Sistemas",
+  "description": "Página interactiva en español sobre el lenguaje de programación Rust: laboratorio del Borrow Checker, fundamentos de memoria, ecosistema de crates y rendimiento determinista.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
